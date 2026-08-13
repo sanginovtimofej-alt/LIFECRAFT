@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Launcher</title>
+    <style>
+        /* ===== СТИЛИ ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background: #0b0b0b;
+            font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #fff;
+        }
+        .container {
+            background: #161616;
+            border-radius: 32px;
+            padding: 40px 45px;
+            width: 480px;
+            max-width: 95%;
+            border: 1px solid #2a2a2a;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+            transition: 0.3s;
+        }
+        .container:hover {
+            border-color: #3a3a3a;
+        }
+        .logo {
+            font-size: 42px;
+            font-weight: 800;
+            color: #4CAF50;
+            text-shadow: 0 0 40px rgba(76, 175, 80, 0.25);
+            text-align: center;
+            letter-spacing: -1px;
+        }
+        .sub {
+            text-align: center;
+            color: #777;
+            font-size: 14px;
+            margin-top: -2px;
+            margin-bottom: 28px;
+            border-bottom: 1px solid #222;
+            padding-bottom: 18px;
+        }
+        .server {
+            background: #1e1e1e;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin: 12px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .server:hover {
+            background: #282828;
+        }
+        .server.selected {
+            border-color: #4CAF50;
+            background: #1a2a1a;
+            box-shadow: 0 0 25px rgba(76, 175, 80, 0.08);
+        }
+        .server-name {
+            font-size: 19px;
+            font-weight: 600;
+        }
+        .server-ip {
+            font-size: 13px;
+            color: #6a6a6a;
+            margin-top: 3px;
+        }
+        .server-arrow {
+            color: #4CAF50;
+            font-size: 20px;
+            transition: 0.2s;
+        }
+        .server.selected .server-arrow {
+            transform: rotate(90deg);
+        }
+        .play-btn {
+            background: #4CAF50;
+            border: none;
+            color: #fff;
+            font-size: 22px;
+            font-weight: 700;
+            padding: 15px 0;
+            width: 100%;
+            border-radius: 50px;
+            margin-top: 26px;
+            cursor: pointer;
+            transition: 0.25s;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 20px rgba(76, 175, 80, 0.2);
+        }
+        .play-btn:hover:not(:disabled) {
+            background: #43a047;
+            transform: scale(1.01);
+            box-shadow: 0 6px 30px rgba(76, 175, 80, 0.35);
+        }
+        .play-btn:disabled {
+            background: #2a2a2a;
+            color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        #status {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 14px;
+            color: #888;
+            min-height: 24px;
+        }
+        .footer {
+            margin-top: 22px;
+            font-size: 12px;
+            color: #3d3d3d;
+            text-align: center;
+            border-top: 1px solid #1a1a1a;
+            padding-top: 18px;
+        }
+        .footer a {
+            color: #4CAF50;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+        .version-tag {
+            display: inline-block;
+            background: #222;
+            padding: 2px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            color: #4CAF50;
+            margin-left: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="logo">⛏️ LAUNCHER</div>
+    <div class="sub">выбери сервер и нажми «Играть»</div>
+
+    <!-- === СЕРВЕР 1 === -->
+    <div id="srv1" class="server" onclick="selectServer('25565', this)">
+        <div>
+            <div class="server-name">🟢 Сервер 1 <span class="version-tag">1.20.4</span></div>
+            <div class="server-ip">127.0.0.1:25565</div>
+        </div>
+        <div class="server-arrow">▶</div>
+    </div>
+
+    <!-- === СЕРВЕР 2 === -->
+    <div id="srv2" class="server" onclick="selectServer('25566', this)">
+        <div>
+            <div class="server-name">🟢 CRAE2(HITECH) <span class="version-tag">1.20.4</span></div>
+            <div class="server-ip">127.0.0.1:25566</div>
+        </div>
+        <div class="server-arrow">▶</div>
+    </div>
+
+    <!-- === КНОПКА === -->
+    <button class="play-btn" id="playBtn" disabled onclick="launchGame()">▶ ИГРАТЬ</button>
+    <div id="status">выберите сервер</div>
+
+    <div class="footer">
+        ⚡ нужна <a href="https://adoptium.net/" target="_blank">Java 17</a> &nbsp;|&nbsp; 
+        <a href="#" onclick="downloadBatManually()">скачать .bat вручную</a>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // ЛОГИКА ЛАУНЧЕРА
+    // ============================================================
+
+    let selectedPort = null;
+
+    // --- ВЫБОР СЕРВЕРА ---
+    function selectServer(port, element) {
+        document.querySelectorAll('.server').forEach(el => el.classList.remove('selected'));
+        element.classList.add('selected');
+        selectedPort = port;
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('status').innerHTML = '✅ выбран порт ' + port;
+    }
+
+    // --- ЗАПУСК ИГРЫ ---
+    function launchGame() {
+        if (!selectedPort) return;
+
+        const btn = document.getElementById('playBtn');
+        const status = document.getElementById('status');
+
+        btn.disabled = true;
+        status.innerHTML = '⏳ генерация...';
+
+        // ===== ГЕНЕРАЦИЯ BAT-ФАЙЛА =====
+        const batContent = `@echo off
+set PORT=${selectedPort}
+set JAVA="C:\\Program Files\\Java\\jdk-17\\bin\\javaw.exe"
+set MC_DIR=%APPDATA%\\.minecraft
+set VERSION=1.20.4
+set JAR=%MC_DIR%\\versions\\%VERSION%\\%VERSION%.jar
+set ARGS=-Xmx2G -Djava.library.path="%MC_DIR%\\natives" -cp "%JAR%" net.minecraft.client.main.Main --username Player --version %VERSION% --gameDir "%MC_DIR%" --assetsDir "%MC_DIR%\\assets" --assetIndex 1.20 --uuid 123 --accessToken null --userType mojang --server 127.0.0.1:%PORT%
+start "" %JAVA% %ARGS%
+exit`;
+
+        // Создаём BLOB и скачиваем
+        const blob = new Blob([batContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'launch_temp.bat';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        status.innerHTML = '📥 файл launch_temp.bat скачан';
+
+        // Автозапуск BAT через mshta (скрытое окно)
+        setTimeout(() => {
+            const cmd = `mshta vbscript:Execute("CreateObject(""WScript.Shell"").Run ""cmd /c C:\\Users\\%USERNAME%\\Downloads\\launch_temp.bat"", 0, False")(window.close)`;
+            window.open(cmd, '_blank');
+            status.innerHTML = '🚀 Minecraft запущен! Закройте это окно.';
+        }, 400);
+
+        // Возвращаем кнопку через 6 секунд (для повторного запуска)
+        setTimeout(() => {
+            btn.disabled = false;
+        }, 6000);
+    }
+
+    // --- РУЧНОЕ СКАЧИВАНИЕ BAT (если автозапуск не сработал) ---
+    function downloadBatManually() {
+        const bat = `@echo off
+set PORT=25565
+set JAVA="C:\\Program Files\\Java\\jdk-17\\bin\\javaw.exe"
+set MC_DIR=%APPDATA%\\.minecraft
+set VERSION=1.20.4
+set JAR=%MC_DIR%\\versions\\%VERSION%\\%VERSION%.jar
+set ARGS=-Xmx2G -Djava.library.path="%MC_DIR%\\natives" -cp "%JAR%" net.minecraft.client.main.Main --username Player --version %VERSION% --gameDir "%MC_DIR%" --assetsDir "%MC_DIR%\\assets" --assetIndex 1.20 --uuid 123 --accessToken null --userType mojang --server 127.0.0.1:%PORT%
+start "" %JAVA% %ARGS%
+exit`;
+        const blob = new Blob([bat], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'start_minecraft.bat';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+</script>
+
+</body>
+</html>
